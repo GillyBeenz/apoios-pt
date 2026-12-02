@@ -207,3 +207,73 @@ describe("dataDoPdf", () => {
     expect(dataDoPdf(null)).toBeNull();
   });
 });
+
+const AVISO_FONTE_SUBCONJUNTO = new URL(
+  "../sources/comum/fixtures-permanentes/pt2030-aviso-alt2030-2026-36-fonte-subconjunto.pdf",
+  import.meta.url,
+);
+
+/**
+ * Um aviso cujas fontes nao declaram codificacao nenhuma.
+ *
+ * Os avisos do Portugal 2030 vem em duas especies, e isso decide se o texto se le.
+ * As fontes que declaram `/WinAnsiEncoding` escrevem um byte por caracter e esse
+ * byte **e** o caracter. As outras sao subconjuntos embutidos: o byte e um indice
+ * de glifo dentro da propria fonte, e so o CMap `/ToUnicode` diz o que significa.
+ *
+ * Esta fixture e da segunda especie, e antes do CMap saia com **71,5% de
+ * caracteres de controlo e zero provas encontradas** — o modelo lia o PDF nativo e
+ * citava certo, o verificador lia lixo, e as tres citacoes falhavam. Medido nos 123
+ * documentos do primeiro lote: 86 tem `/WinAnsiEncoding`, 37 nao, e desses 19 tem
+ * CMap. Esta e uma delas.
+ */
+describe("textoDoPdf, contra um aviso de fonte embutida", () => {
+  const bytes = new Uint8Array(readFileSync(AVISO_FONTE_SUBCONJUNTO));
+  const texto = textoDoPdf(bytes);
+
+  it("le portugues onde antes saiam caracteres de controlo", () => {
+    const controlo = (
+      texto.match(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g) ?? []
+    ).length;
+    expect(controlo).toBe(0);
+    expect(texto).toContain("Aviso para apresenta");
+    expect(texto).toContain("Fundos Europeus");
+  });
+
+  it("devolve as tres provas que o portao tinha rejeitado", () => {
+    // As citacoes exactas que o modelo produziu e que ficaram gravadas em
+    // `evidencia_falhou` para esta extraccao. Sao o teste: se voltarem a falhar,
+    // as provas voltam a cair para `baixa` e o portao fecha sobre extraccoes boas.
+    expect(texto).toContain("Código do aviso ALT2030-2026-36");
+    expect(texto).toContain("Abertura 12-08-2026");
+    expect(texto).toContain(
+      "O período de apresentação de candidaturas inicia-se no dia 12/08/2026",
+    );
+  });
+
+  it("nao parte os codigos nem as datas", () => {
+    // O defeito dos espacos, no mesmo documento: um `Tm` por cada `TJ` partia
+    // `ALT2030-2026-36` em pedacos.
+    expect(texto).toContain("ALT2030-2026-36");
+    expect(texto).toContain("12/08/2026");
+  });
+
+  it("le um documento grande depressa", () => {
+    // O varrimento dos objectos usa `indexOf` e nao um `[\s\S]*?`: com o regex
+    // lazy um ficheiro sem `endobj` levava 3,2 s em 0,9 MB e crescia com o
+    // quadrado. Este tem 0,34 MB e le-se em dezenas de milissegundos.
+    const t0 = Date.now();
+    textoDoPdf(bytes);
+    expect(Date.now() - t0).toBeLessThan(2_000);
+  });
+
+  it("um ficheiro com aberturas sem `endobj` nao prende o leitor", () => {
+    // O pior caso do varrimento, como regressao: antes eram 3,2 s por 0,9 MB.
+    const patologico = new TextEncoder().encode(
+      "%PDF-1.7\n" + "123 0 obj <</A 1>> ".repeat(40_000),
+    );
+    const t0 = Date.now();
+    textoDoPdf(patologico);
+    expect(Date.now() - t0).toBeLessThan(1_000);
+  });
+});
