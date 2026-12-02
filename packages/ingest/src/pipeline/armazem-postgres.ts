@@ -236,8 +236,9 @@ export class ArmazemPostgres implements Armazem {
       `insert into source_health
          (run_id, source_id, http_status, bytes, duracao_ms, candidatos,
           candidatos_ignorados, candidatos_com_data, extraccoes_ok,
-          extraccoes_revisao, provas_falhadas, tokens_cache_lidos, erro)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+          extraccoes_revisao, provas_falhadas, tokens_cache_lidos, erro,
+          custo_usd)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [
         s.runId,
         this.#fonteId,
@@ -252,6 +253,11 @@ export class ArmazemPostgres implements Armazem {
         s.provasFalhadas,
         s.tokensCacheLidos,
         s.erro,
+        // Inclui o que as chamadas falhadas custaram, que `fund_extractions`
+        // nao grava: o pipeline conta o custo e so depois salta a gravacao
+        // quando o modelo nao devolveu nada utilizavel. Sem esta coluna o gasto
+        // real de uma corrida nao se consegue somar de dentro da base.
+        s.custoUsd,
       ],
       `guardarSaudeFonte(${this.#fonteId})`,
     );
@@ -299,7 +305,7 @@ export class ArmazemPostgres implements Armazem {
    * The snapshot is joined in so the evidence quotes can be checked against the
    * document again, because "our reading of it" includes the reader that turns a
    * PDF into text. A row whose `snapshot_id` is null — the ones that predate
-   * migration 0018 — keeps the verdict stored at extraction time, and
+   * migration 0019 — keeps the verdict stored at extraction time, and
    * `reverificados` says how many did not.
    *
    * `simulacao` reports what would change and writes nothing. A gate change is

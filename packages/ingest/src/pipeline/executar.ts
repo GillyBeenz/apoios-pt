@@ -10,8 +10,11 @@ import {
   type EventoApoio,
 } from "@apoios/core";
 import {
+  custoEstimadoDeDocumento,
   decidir,
+  DESCONTO_LOTE,
   extraccaoParaApoio,
+  MODELO,
   verificarProvas,
   type ExtractorLike,
   type DocumentoEntrada,
@@ -138,32 +141,61 @@ interface Preparado {
   readonly snapshotId: string | null;
 }
 
+/** Os bytes que vão ao modelo: o PDF quando há, senão o texto. */
+export function bytesQueVaoAoModelo(doc: DocumentoEntrada): number {
+  return doc.pdf?.byteLength ?? Buffer.byteLength(doc.texto, "utf8");
+}
+
 /**
- * Quantos documentos cabem no tecto, contados antes de se saber o que custam.
+ * Quantos documentos cabem no tecto, somando o custo estimado de cada um.
  *
  * O tecto do caminho normal é conferido **depois** de cada chamada, contra o que
  * já se gastou — uma medição. Num lote isso é impossível: os pedidos vão todos de
- * uma vez e não há um «entre duas chamadas» onde parar. O corte passa a ser por
- * contagem, e a contagem precisa de um custo esperado por chamada, que é uma
- * estimativa.
+ * uma vez e não há um «entre duas chamadas» onde parar, por isso o corte tem de
+ * ser feito antes, sobre uma estimativa.
  *
- * A diferença é real e não se deve esconder atrás do mesmo nome: com lote, o
- * tecto é respeitado **se a estimativa estiver certa**. O que a corrida gastou de
- * facto fica em `MetricasFonte.custoUsd`, medido, e é contra esse número que a
- * estimativa se corrige da próxima vez.
+ * Isto já foi um `Math.floor(tecto / custoEsperado)` com um custo esperado
+ * escrito à mão: $0,06, a média medida noutra fonte — páginas HTML pequenas, 6 849
+ * tokens de entrada por chamada. Os avisos do PT2030 são PDFs enviados ao modelo
+ * como bytes e gastam 74 694. A conta deu `floor(11,50 / 0,06) = 191 ≥ 124`,
+ * passaram todos, e **um tecto de $11,50 autorizou $29,04**. Uma estimativa baixa
+ * não apertava o tecto: desligava-o, em silêncio.
  *
- * Sem tecto pedido, cabem todos.
+ * Agora cada documento é estimado pelo seu **próprio tamanho** e o corte soma até
+ * ao tecto. A estimativa é pessimista por construção (ver
+ * `TOKENS_ENTRADA_POR_BYTE`), por isso erra para o lado de submeter menos. Sem
+ * preço para o modelo não se submete nada, e sem tecto pedido cabem todos.
+ *
+ * Continua a ser uma estimativa, e a diferença não se esconde atrás do nome: o
+ * que a corrida gastou de facto fica em `MetricasFonte.custoUsd`, e um gasto
+ * acima do tecto levanta `custo_acima_do_tecto`, que é o alarme que faltava.
  */
 export function quantosCabemNoTecto(
-  disponiveis: number,
+  docs: readonly DocumentoEntrada[],
   tectoUsd: number | undefined,
+  /** Força um custo por chamada em vez da estimativa medida, para quem mediu a sua fonte. */
   custoEsperadoUsd: number | undefined,
+  desconto = 1,
 ): number {
-  if (tectoUsd === undefined) return disponiveis;
-  // Sem custo esperado não há como converter dinheiro em documentos. Em dúvida,
-  // não passa: zero, e o alarme do tecto diz quantos ficaram de fora.
-  if (custoEsperadoUsd === undefined || custoEsperadoUsd <= 0) return 0;
-  return Math.max(0, Math.min(disponiveis, Math.floor(tectoUsd / custoEsperadoUsd)));
+  if (tectoUsd === undefined) return docs.length;
+
+  let acumulado = 0;
+  for (let i = 0; i < docs.length; i++) {
+    const custo =
+      custoEsperadoUsd !== undefined && custoEsperadoUsd > 0
+        ? custoEsperadoUsd
+        : custoEstimadoDeDocumento(
+            MODELO,
+            bytesQueVaoAoModelo(docs[i]!),
+            desconto,
+          );
+    // Sem preço fixado para o modelo não há como respeitar um tecto. Em dúvida,
+    // não passa: nenhum documento, e o alarme do tecto diz quantos ficaram fora.
+    if (custo === null) return 0;
+    acumulado += custo;
+    if (acumulado > tectoUsd) return i;
+  }
+  return docs.length;
 }
 
 /**
@@ -673,9 +705,10 @@ export async function executarFonte(
   // `custoEsperadoPorChamadaUsd` existe para tornar visível.
   if (extractor.prepararLote !== undefined) {
     const cabem = quantosCabemNoTecto(
-      preparados.length,
+      preparados.map((p) => p.doc),
       op.tectoCustoUsd,
       op.custoEsperadoPorChamadaUsd,
+      DESCONTO_LOTE,
     );
     extraccoesAdiadasPorTecto += preparados.length - cabem;
     preparados = preparados.slice(0, cabem);
@@ -925,6 +958,11 @@ export async function executarFonte(
       tokensCacheLidos,
       chamadasModelo,
       custoUsd,
+      // Vai para as métricas para o alarme poder comparar o gasto com a promessa.
+      // Sem isto, um lote que passa o tecto sai num resumo verde.
+      ...(op.tectoCustoUsd === undefined
+        ? {}
+        : { tectoCustoUsd: op.tectoCustoUsd }),
       extraccoesAdiadasPorTecto,
       documentosQueNaoSaoPdf,
       documentosMudados,

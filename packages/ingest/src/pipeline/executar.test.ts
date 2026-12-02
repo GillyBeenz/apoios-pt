@@ -5,7 +5,12 @@ import type {
   ExtractorLike,
   ResultadoExtraccao,
 } from "@apoios/extraction";
-import { custoDaChamada } from "@apoios/extraction";
+import {
+  custoDaChamada,
+  custoEstimadoDeDocumento,
+  DESCONTO_LOTE,
+  MODELO,
+} from "@apoios/extraction";
 import { extraccaoSolar } from "@apoios/extraction/teste";
 import { executarFonte, quantosCabemNoTecto } from "./executar.ts";
 import { ArmazemMemoria } from "./armazem.ts";
@@ -1407,9 +1412,16 @@ describe("extracção em lote", () => {
     expect(r.metricas.extraccoesAdiadasPorTecto).toBe(3);
   });
 
-  it("um tecto sem custo esperado não submete nada", async () => {
-    // Em dúvida, não passa. Um orçamento que não sabe converter dinheiro em
-    // documentos não foi respeitado por se adivinhar quantos cabem.
+  it("um tecto sem custo esperado usa a estimativa medida, não zero", async () => {
+    // Isto afirmava o contrário: «sem custo esperado não submete nada». Era a
+    // resposta certa enquanto a única forma de converter dinheiro em documentos
+    // fosse um número escrito à mão — e foi esse número, $0,06 medido noutra
+    // fonte, que deixou um tecto de $11,50 autorizar $29,04.
+    //
+    // Agora cada documento é estimado pelo seu tamanho, por isso um tecto sem
+    // parâmetro nenhum é respeitado em vez de recusar tudo. O «em dúvida, não
+    // passa» mudou de sítio, não desapareceu: sem preço fixado para o modelo
+    // continua a não passar nada, e isso está testado em `quantosCabemNoTecto`.
     const { buscador, armazem } = mundo();
     const extractor = extractorDeLote();
 
@@ -1422,9 +1434,29 @@ describe("extracção em lote", () => {
       tectoCustoUsd: 10,
     });
 
-    expect(extractor.lotes).toBe(0);
-    expect(r.metricas.chamadasModelo).toBe(0);
-    expect(r.metricas.extraccoesAdiadasPorTecto).toBe(5);
+    expect(extractor.lotes).toBe(1);
+    expect(r.metricas.chamadasModelo).toBe(5);
+    expect(r.metricas.extraccoesAdiadasPorTecto).toBe(0);
+  });
+
+  it("um tecto pequeno corta pelo tamanho dos documentos, sem parâmetro nenhum", async () => {
+    // O mesmo mundo, com um tecto que não chega para os cinco. Documentos destes
+    // são texto curto, por isso o que os corta é a saída estimada — e cortar é o
+    // que tem de acontecer.
+    const { buscador, armazem } = mundo();
+    const extractor = extractorDeLote();
+
+    const r = await executarFonte({
+      fonte: fonteCinco,
+      buscador,
+      armazem,
+      extractor,
+      agora: AGORA,
+      tectoCustoUsd: 0.12,
+    });
+
+    expect(r.metricas.chamadasModelo).toBeLessThan(5);
+    expect(r.metricas.extraccoesAdiadasPorTecto).toBeGreaterThan(0);
   });
 
   it("o que o tecto deixou de fora é tentado na corrida seguinte", async () => {
@@ -1455,25 +1487,71 @@ describe("extracção em lote", () => {
 });
 
 describe("quantosCabemNoTecto", () => {
+  /** Um documento que leva ao modelo `bytes` bytes de PDF. */
+  const docDe = (bytes: number): DocumentoEntrada => ({
+    urlFonte: `https://exemplo.pt/${bytes}`,
+    entidade: "Agência",
+    dataRecolha: "2026-12-02",
+    texto: "texto",
+    pdf: new Uint8Array(bytes),
+  });
+  const muitos = (n: number, bytes: number): DocumentoEntrada[] =>
+    Array.from({ length: n }, () => docDe(bytes));
+
   it("sem tecto cabem todos", () => {
-    expect(quantosCabemNoTecto(103, undefined, 0.06)).toBe(103);
-    expect(quantosCabemNoTecto(103, undefined, undefined)).toBe(103);
+    expect(quantosCabemNoTecto(muitos(103, 500_000), undefined, 0.06)).toBe(103);
+    expect(quantosCabemNoTecto(muitos(103, 500_000), undefined, undefined)).toBe(
+      103,
+    );
   });
 
-  it("divide o tecto pelo custo esperado, arredondando para baixo", () => {
-    expect(quantosCabemNoTecto(103, 10, 0.06)).toBe(103);
-    expect(quantosCabemNoTecto(103, 1, 0.06)).toBe(16);
-    expect(quantosCabemNoTecto(5, 10, 0.06)).toBe(5);
+  it("soma o custo estimado de cada documento até ao tecto", () => {
+    // Um documento de 784 704 bytes — a média medida do lote real — estimado a
+    // preço de lote: (784704 × 0,1768 × $5 + 4000 × $25) / 1e6 × 0,5 = $0,3968.
+    const doc = docDe(784_704);
+    const porDoc = custoEstimadoDeDocumento(MODELO, 784_704, DESCONTO_LOTE)!;
+    expect(porDoc).toBeCloseTo(0.3968, 4);
+    // Três cabem em $1,50, o quarto não.
+    expect(quantosCabemNoTecto([doc, doc, doc, doc], 1.5, undefined, DESCONTO_LOTE)).toBe(3);
   });
 
-  it("sem custo esperado, ou com um absurdo, não passa nada", () => {
-    expect(quantosCabemNoTecto(103, 10, undefined)).toBe(0);
-    expect(quantosCabemNoTecto(103, 10, 0)).toBe(0);
-    expect(quantosCabemNoTecto(103, 10, -1)).toBe(0);
+  it("o lote que estourou o tecto deixa de caber nele", () => {
+    // A regressão. 124 documentos da média medida, sob o tecto de $11,50 que a
+    // corrida real levava: antes passavam todos (`floor(11,50/0,06) = 191`) e
+    // gastaram $29,04. Agora cabem 28, e 28 × $0,3968 = $11,11, dentro do tecto.
+    const cabem = quantosCabemNoTecto(
+      muitos(124, 784_704),
+      11.5,
+      undefined,
+      DESCONTO_LOTE,
+    );
+    expect(cabem).toBe(28);
+    expect(cabem).toBeLessThan(124);
+  });
+
+  it("um documento pequeno custa menos e cabem mais", () => {
+    // O ponto de estimar pelo tamanho de cada um: uma página HTML não paga o
+    // preço de um PDF de 60 páginas.
+    const pequenos = quantosCabemNoTecto(muitos(50, 20_000), 1.5, undefined, DESCONTO_LOTE);
+    const grandes = quantosCabemNoTecto(muitos(50, 784_704), 1.5, undefined, DESCONTO_LOTE);
+    expect(pequenos).toBeGreaterThan(grandes);
+  });
+
+  it("um custo esperado explícito substitui a estimativa", () => {
+    // Para quem mediu a sua fonte. Com $0,06 por chamada, $1 dá 16 documentos e
+    // o 17.º passa do tecto.
+    expect(quantosCabemNoTecto(muitos(103, 784_704), 1, 0.06)).toBe(16);
   });
 
   it("um tecto que não chega para uma chamada não deixa passar meia", () => {
-    expect(quantosCabemNoTecto(103, 0.01, 0.06)).toBe(0);
+    expect(quantosCabemNoTecto(muitos(103, 784_704), 0.01, undefined, DESCONTO_LOTE)).toBe(0);
+    expect(quantosCabemNoTecto(muitos(103, 784_704), 0.01, 0.06)).toBe(0);
+  });
+
+  it("sem preço para o modelo não submete nada", () => {
+    // Em dúvida, não passa: sem preço fixado não há como respeitar um tecto, e
+    // tratar o desconhecido como zero deixava o tecto por atingir para sempre.
+    expect(custoEstimadoDeDocumento("modelo-sem-preco", 784_704)).toBeNull();
   });
 });
 

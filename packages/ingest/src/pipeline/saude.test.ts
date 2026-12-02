@@ -133,3 +133,60 @@ describe("tecto de custo", () => {
     expect(alarme?.mensagem).toContain("46");
   });
 });
+
+describe("custo acima do tecto", () => {
+  /**
+   * O alarme que faltava, e que custou $29,04 num tecto de $11,50.
+   *
+   * No caminho normal o tecto e conferido entre chamadas e o maximo que passa e
+   * uma. Num lote os pedidos vao todos de uma vez e o corte e feito antes, sobre
+   * uma estimativa; quando ela esta baixa gasta-se acima do orcamento e nada o
+   * dizia — o resumo saia verde.
+   */
+  it("grita quando o gasto passou a promessa", () => {
+    const a = avaliarSaude(
+      metricas({ chamadasModelo: 124, custoUsd: 29.04, tectoCustoUsd: 11.5 }),
+      SEM_HISTORICO,
+      1,
+      24,
+    );
+    const alarme = a.find((x) => x.regra === "custo_acima_do_tecto");
+    expect(alarme).toBeDefined();
+    // Critico e nao aviso: e a unica coisa aqui que a corrida seguinte nao desfaz.
+    expect(alarme?.gravidade).toBe("critico");
+    expect(alarme?.mensagem).toContain("29.04");
+    expect(alarme?.mensagem).toContain("11.50");
+    expect(alarme?.mensagem).toContain("2.5x");
+  });
+
+  it("cala-se quando a corrida coube", () => {
+    const a = avaliarSaude(
+      metricas({ chamadasModelo: 28, custoUsd: 11.11, tectoCustoUsd: 11.5 }),
+      SEM_HISTORICO,
+      1,
+      24,
+    );
+    expect(a.map((x) => x.regra)).not.toContain("custo_acima_do_tecto");
+  });
+
+  it("nao grita por arredondamento", () => {
+    // Um centimo acima de $11,50 nao e um orcamento estourado.
+    const a = avaliarSaude(
+      metricas({ chamadasModelo: 28, custoUsd: 11.51, tectoCustoUsd: 11.5 }),
+      SEM_HISTORICO,
+      1,
+      24,
+    );
+    expect(a.map((x) => x.regra)).not.toContain("custo_acima_do_tecto");
+  });
+
+  it("sem tecto pedido nao ha promessa para passar", () => {
+    const a = avaliarSaude(
+      metricas({ chamadasModelo: 124, custoUsd: 29.04 }),
+      SEM_HISTORICO,
+      1,
+      24,
+    );
+    expect(a.map((x) => x.regra)).not.toContain("custo_acima_do_tecto");
+  });
+});

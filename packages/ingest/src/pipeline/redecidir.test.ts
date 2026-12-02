@@ -155,7 +155,7 @@ describe("redecidir, com o documento à mão", () => {
   });
 
   it("repete o veredicto guardado quando não há documento para reler", () => {
-    // Uma extracção cujo `snapshot_id` é nulo — as que antecedem a 0018. Repetir
+    // Uma extracção cujo `snapshot_id` é nulo — as que antecedem a 0019. Repetir
     // é o que há, e o resultado di-lo em vez de deixar quem lê presumir.
     const r = redecidir(comoGuardado());
     expect(r.estado).toBe("decidido");
