@@ -26,6 +26,15 @@ export interface MetricasFonte {
   /** US dollars spent on model calls in this run. */
   readonly custoUsd: number;
   /**
+   * O tecto que esta fonte recebeu, quando recebeu algum.
+   *
+   * Está aqui só para se poder comparar com o `custoUsd` e dizer em voz alta
+   * quando foi passado. Sem isto, um tecto excedido era invisível: era
+   * exactamente o que acontecia num lote, onde o corte é feito sobre uma
+   * estimativa e um gasto a dobrar do orçamento saía num resumo verde.
+   */
+  readonly tectoCustoUsd?: number;
+  /**
    * Documents the cost ceiling refused to send to the model.
    *
    * Zero when there is no ceiling, and zero in a run that fitted inside one.
@@ -162,6 +171,29 @@ export function avaliarSaude(
         `${m.sourceId}: tecto de custo atingido com $${m.custoUsd.toFixed(2)} ` +
         `em ${m.chamadasModelo} chamadas. ${m.extraccoesAdiadasPorTecto} ` +
         `documentos ficaram por extrair e serão tentados na corrida seguinte.`,
+    });
+  }
+
+  // O tecto foi passado. Só um lote consegue fazer isto.
+  //
+  // No caminho normal o tecto é conferido entre chamadas, contra o que já se
+  // gastou, e o máximo que passa é uma chamada. Num lote os pedidos vão todos de
+  // uma vez e o corte é feito antes, sobre uma estimativa — se ela estiver baixa,
+  // gasta-se acima do orçamento e **não havia nada que o dissesse**. Foi assim
+  // que um tecto de $11,50 autorizou $29,04 e o resumo não se queixou.
+  //
+  // Crítico, e não aviso: o tecto é a promessa de quem paga, e passá-la é a única
+  // coisa aqui que não se desfaz na corrida seguinte. A margem de 1% existe para
+  // não gritar por arredondamento.
+  if (m.tectoCustoUsd !== undefined && m.custoUsd > m.tectoCustoUsd * 1.01) {
+    alarmes.push({
+      regra: "custo_acima_do_tecto",
+      gravidade: "critico",
+      mensagem:
+        `${m.sourceId}: gastou $${m.custoUsd.toFixed(2)} com um tecto de ` +
+        `$${m.tectoCustoUsd.toFixed(2)} — ${(m.custoUsd / m.tectoCustoUsd).toFixed(1)}x ` +
+        `o orcamento, em ${m.chamadasModelo} chamadas. A estimativa que dimensionou ` +
+        `o lote estava baixa: mede esta fonte e passa --custo-esperado-usd.`,
     });
   }
 

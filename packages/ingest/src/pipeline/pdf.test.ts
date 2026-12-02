@@ -54,11 +54,46 @@ describe("textoDoPdf", () => {
     expect(textoDoPdf(pdf)).toBe("a alínea a) do artigo");
   });
 
-  it("separa o que foi impresso em posições diferentes", () => {
+  it("separa o que foi impresso em linhas diferentes", () => {
+    // y diferente (700, 680): linha nova, logo espaço.
     const pdf = pdfComStream(
       "BT 1 0 0 1 50 700 Tm (Prazo) Tj 1 0 0 1 50 680 Tm (30 dias) Tj ET",
     );
     expect(textoDoPdf(pdf)).toBe("Prazo 30 dias");
+  });
+
+  it("NÃO separa o que foi posicionado na mesma linha", () => {
+    // O defeito que custou 123 de 123 extracções as suas provas. Um aviso a
+    // sério traz um `Tm` por cada `TJ` — 82 de cada na fixture do PT2030 —
+    // porque o gerador posiciona cada pedaço ao x exacto. Com um espaço por
+    // cada `Tm`, um código partido em pedaços saía partido.
+    const pdf = pdfComStream(
+      "BT 1 0 0 1 50 700 Tm (LISBOA2030) Tj 1 0 0 1 90 700 Tm (-2023-1) Tj " +
+        "1 0 0 1 130 700 Tm (2) Tj ET",
+    );
+    expect(textoDoPdf(pdf)).toBe("LISBOA2030-2023-12");
+  });
+
+  it("não separa quando o `Td` anda na horizontal, só quando muda de linha", () => {
+    // `Td tx ty` é relativo: `ty` é um delta, e só um delta não-nulo é linha
+    // nova. Ler o `ty` como um y absoluto foi um erro do primeiro rascunho
+    // desta correcção.
+    const mesmaLinha = pdfComStream(
+      "BT 50 700 Td (29/) Tj 20 0 Td (12/2023) Tj ET",
+    );
+    expect(textoDoPdf(mesmaLinha)).toBe("29/12/2023");
+
+    const linhaNova = pdfComStream(
+      "BT 50 700 Td (Prazo) Tj 0 -20 Td (30 dias) Tj ET",
+    );
+    expect(textoDoPdf(linhaNova)).toBe("Prazo 30 dias");
+  });
+
+  it("confia nos espaços que o documento escreve, em vez de os inventar", () => {
+    // Os espaços verdadeiros vêm explícitos nos literais: `(s)7( )6(Fundos)`.
+    // Inferir mais do que a mudança de linha é inventar.
+    const pdf = pdfComStream("BT [(de)-5( )6(si)] TJ ET");
+    expect(textoDoPdf(pdf)).toBe("de si");
   });
 
   it("ignora os operandos dos operadores que não são de texto", () => {
@@ -106,6 +141,24 @@ describe("textoDoPdf, contra um aviso a sério", () => {
     const citacao = "A Comissão Diretiva deliberou proceder à alteração do aviso";
     expect(formaComparavel(texto)).toContain(formaComparavel(citacao));
   });
+
+  it("não parte um código nem uma data, que é onde as provas morriam", () => {
+    // A asserção acima passava enquanto a coisa real falhava 123 de 123, porque
+    // a citação escolhida era prosa: só palavras, sem dígitos, sem hífenes, sem
+    // barras. O gerador parte as corridas nos limites das palavras, por isso na
+    // prosa o defeito era invisível. Ele vivia exactamente nos campos que o
+    // portão precisa — a referência e os prazos — onde o código saía
+    // `LISBOA2030 - 2023 - 1 2` e a data `29 / 12 /2023`.
+    expect(texto).toContain("LISBOA2030-2023-12");
+    expect(texto).toContain("29/12/2023");
+    expect(texto).toContain("ensino pré-escolar");
+  });
+
+  it("não cola palavras umas às outras ao deixar de inventar espaços", () => {
+    // O outro lado do risco: confiar nos espaços do documento não pode
+    // significar texto sem espaços nenhuns.
+    expect(texto.match(/[A-Za-zÀ-ÿ]{25,}/g)).toBeNull();
+  });
 });
 
 const BLOB_INEXISTENTE = new URL(
@@ -152,5 +205,75 @@ describe("dataDoPdf", () => {
   it("devolve null quando não há data, em vez de inventar uma", () => {
     expect(dataDoPdf(pdfComStream("BT (sem metadados) Tj ET"))).toBeNull();
     expect(dataDoPdf(null)).toBeNull();
+  });
+});
+
+const AVISO_FONTE_SUBCONJUNTO = new URL(
+  "../sources/comum/fixtures-permanentes/pt2030-aviso-alt2030-2026-36-fonte-subconjunto.pdf",
+  import.meta.url,
+);
+
+/**
+ * Um aviso cujas fontes nao declaram codificacao nenhuma.
+ *
+ * Os avisos do Portugal 2030 vem em duas especies, e isso decide se o texto se le.
+ * As fontes que declaram `/WinAnsiEncoding` escrevem um byte por caracter e esse
+ * byte **e** o caracter. As outras sao subconjuntos embutidos: o byte e um indice
+ * de glifo dentro da propria fonte, e so o CMap `/ToUnicode` diz o que significa.
+ *
+ * Esta fixture e da segunda especie, e antes do CMap saia com **71,5% de
+ * caracteres de controlo e zero provas encontradas** — o modelo lia o PDF nativo e
+ * citava certo, o verificador lia lixo, e as tres citacoes falhavam. Medido nos 123
+ * documentos do primeiro lote: 86 tem `/WinAnsiEncoding`, 37 nao, e desses 19 tem
+ * CMap. Esta e uma delas.
+ */
+describe("textoDoPdf, contra um aviso de fonte embutida", () => {
+  const bytes = new Uint8Array(readFileSync(AVISO_FONTE_SUBCONJUNTO));
+  const texto = textoDoPdf(bytes);
+
+  it("le portugues onde antes saiam caracteres de controlo", () => {
+    const controlo = (
+      texto.match(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g) ?? []
+    ).length;
+    expect(controlo).toBe(0);
+    expect(texto).toContain("Aviso para apresenta");
+    expect(texto).toContain("Fundos Europeus");
+  });
+
+  it("devolve as tres provas que o portao tinha rejeitado", () => {
+    // As citacoes exactas que o modelo produziu e que ficaram gravadas em
+    // `evidencia_falhou` para esta extraccao. Sao o teste: se voltarem a falhar,
+    // as provas voltam a cair para `baixa` e o portao fecha sobre extraccoes boas.
+    expect(texto).toContain("Código do aviso ALT2030-2026-36");
+    expect(texto).toContain("Abertura 12-08-2026");
+    expect(texto).toContain(
+      "O período de apresentação de candidaturas inicia-se no dia 12/08/2026",
+    );
+  });
+
+  it("nao parte os codigos nem as datas", () => {
+    // O defeito dos espacos, no mesmo documento: um `Tm` por cada `TJ` partia
+    // `ALT2030-2026-36` em pedacos.
+    expect(texto).toContain("ALT2030-2026-36");
+    expect(texto).toContain("12/08/2026");
+  });
+
+  it("le um documento grande depressa", () => {
+    // O varrimento dos objectos usa `indexOf` e nao um `[\s\S]*?`: com o regex
+    // lazy um ficheiro sem `endobj` levava 3,2 s em 0,9 MB e crescia com o
+    // quadrado. Este tem 0,34 MB e le-se em dezenas de milissegundos.
+    const t0 = Date.now();
+    textoDoPdf(bytes);
+    expect(Date.now() - t0).toBeLessThan(2_000);
+  });
+
+  it("um ficheiro com aberturas sem `endobj` nao prende o leitor", () => {
+    // O pior caso do varrimento, como regressao: antes eram 3,2 s por 0,9 MB.
+    const patologico = new TextEncoder().encode(
+      "%PDF-1.7\n" + "123 0 obj <</A 1>> ".repeat(40_000),
+    );
+    const t0 = Date.now();
+    textoDoPdf(patologico);
+    expect(Date.now() - t0).toBeLessThan(1_000);
   });
 });

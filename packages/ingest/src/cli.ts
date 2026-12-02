@@ -40,15 +40,18 @@ apoios ingerir — executa o pipeline de recolha
                     do trabalho: o lote continua a ser processado e os
                     resultados ficam 29 dias. Só é lido com --lote.
   --custo-esperado-usd <n>
-                    Quanto se espera que custe uma chamada. Só é lido com
-                    --lote, onde o tecto tem de cortar por contagem porque não
-                    há onde parar depois de submeter. Por omissão 0.06, que é a
-                    média medida ($0,1162) a metade do preço. Com --lote e
-                    --tecto-custo-usd, sem isto não se submete nada.
+                    Força um custo por chamada em vez da estimativa medida. Só é
+                    lido com --lote, onde o tecto tem de cortar antes de submeter
+                    porque depois não há onde parar. Sem isto, cada documento é
+                    estimado pelo seu tamanho, pessimistamente. Passa-o só se
+                    mediste esta fonte: um número por omissão aplicado a
+                    documentos que ninguém mediu foi como um tecto de $11,50
+                    autorizou $29,04.
   --list            Lista as fontes conhecidas
   --redecidir       Volta a aplicar o portão de publicação às extracções já
-                    guardadas. Não chama o modelo nem vai à rede. Use com
-                    --dry-run primeiro.
+                    guardadas, e volta a conferir as citações contra o documento
+                    de cada uma quando ela o sabe nomear. Não chama o modelo nem
+                    vai à rede. Use com --dry-run primeiro.
 
 Fontes activas: ${FONTES_ACTIVAS.map((f) => f.id).join(", ")}
 Em captura (ignoradas sem --source): ${FONTES.filter(
@@ -203,6 +206,11 @@ async function main(): Promise<number> {
       const r = await ArmazemPostgres.redecidir(pool, simulacao);
       console.log(
         `${simulacao ? "[simulação] " : ""}extracções lidas=${r.lidos}  ` +
+          // Dito ao lado de `lidas` de propósito. Uma extracção cujo
+          // `snapshot_id` é nulo só pode repetir o veredicto guardado, e um
+          // relatório que não separasse as duas coisas deixava quem lê a pensar
+          // que releu tudo.
+          `provas reverificadas=${r.reverificados}  ` +
           `alterados=${r.alterados}  a publicar=${r.publicadosAgora}  ` +
           `a despublicar=${r.despublicadosAgora}`,
       );
@@ -261,15 +269,21 @@ async function main(): Promise<number> {
     }
   }
 
-  // Média medida sobre as 99 chamadas com custo em `fund_extractions` ($0,1162),
-  // a metade do preço. É uma estimativa e o nome do parâmetro di-lo; o que a
-  // corrida gastou de facto sai no resumo, e é contra esse número que se corrige.
-  const CUSTO_ESPERADO_LOTE_USD = 0.06;
-
+  // Não há valor por omissão, e a ausência dele é a correcção.
+  //
+  // Havia $0,06: a média medida na `fundo-ambiental`, páginas HTML pequenas, a
+  // metade do preço do lote. Os avisos do PT2030 são PDFs enviados como bytes e
+  // custaram $0,236 — quatro vezes mais. Com o tecto a dividir dinheiro por essa
+  // omissão, `floor(11,50 / 0,06) = 191` autorizou os 124 documentos e a corrida
+  // gastou $29,04 sob um tecto de $11,50.
+  //
+  // Sem o parâmetro, cada documento é agora estimado pelo seu próprio tamanho
+  // (ver `TOKENS_ENTRADA_POR_BYTE`), que erra por cima de propósito. O parâmetro
+  // continua a existir para quem mediu a sua fonte e sabe melhor — mas tem de ser
+  // escrito, porque um número por omissão aplicado a documentos que ninguém mediu
+  // não é uma estimativa, é um palpite com cara de medição.
   const emLote = values.lote === true;
-  let custoEsperadoUsd: number | undefined = emLote
-    ? CUSTO_ESPERADO_LOTE_USD
-    : undefined;
+  let custoEsperadoUsd: number | undefined = undefined;
   if (values["custo-esperado-usd"] !== undefined) {
     custoEsperadoUsd = Number(values["custo-esperado-usd"]);
     if (!Number.isFinite(custoEsperadoUsd) || custoEsperadoUsd <= 0) {
@@ -441,6 +455,11 @@ async function main(): Promise<number> {
           extraccoesRevisao: m.extraccoesRevisao,
           provasFalhadas: m.provasFalhadas,
           tokensCacheLidos: m.tokensCacheLidos,
+          // Inclui as chamadas falhadas, que `fund_extractions` não grava. Sem
+          // isto o gasto real de uma corrida não se soma de dentro da base — foi
+          // o que impediu fechar a diferença entre os $41,00 somados e os $71,84
+          // que a conta tentou cobrar.
+          custoUsd: m.custoUsd,
           erro: m.erro,
         });
       }

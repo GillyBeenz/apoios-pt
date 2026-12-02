@@ -24,9 +24,8 @@ on:
         default: "11.50"
         type: string
       custo_esperado_usd:
-        description: "Custo esperado por chamada, em dólares. Divide o tecto para saber quantos documentos cabem."
-        required: true
-        default: "0.06"
+        description: "Vazio = estimar cada documento pelo seu tamanho (o certo). Só preencher se mediste esta fonte: um 0.06 por omissão fez um tecto de 11.50 autorizar 29.04."
+        required: false
         type: string
       lote_id:
         description: "Recolher um lote já submetido (msgbatch_...) em vez de submeter outro. Para recuperar trabalho pago que ficou por recolher."
@@ -77,7 +76,7 @@ jobs:
         run: |
           pnpm ingerir --lote \
             --tecto-custo-usd "${{ inputs.tecto_custo_usd }}" \
-            --custo-esperado-usd "${{ inputs.custo_esperado_usd }}" \
+            ${{ inputs.custo_esperado_usd && format('--custo-esperado-usd {0}', inputs.custo_esperado_usd) || '' }} \
             --espera-max-min "${{ inputs.espera_max_min }}" \
             ${{ inputs.source && format('--source {0}', inputs.source) || '' }} \
             ${{ inputs.lote_id && format('--lote-id {0}', inputs.lote_id) || '' }} \

@@ -10,15 +10,17 @@ import {
   type EventoApoio,
 } from "@apoios/core";
 import {
+  custoEstimadoDeDocumento,
   decidir,
+  DESCONTO_LOTE,
   extraccaoParaApoio,
+  MODELO,
   verificarProvas,
   type ExtractorLike,
   type DocumentoEntrada,
 } from "@apoios/extraction";
 import type { Buscador, PedidoCondicional, RespostaHttp } from "../http/tipos.ts";
 import {
-  decodificarEntidades,
   hashBytes,
   hashConteudo,
   normalizarConteudo,
@@ -27,6 +29,7 @@ import type { Fonte, Paginacao } from "../sources/tipos.ts";
 import type { Armazem } from "./armazem.ts";
 import type { MetricasFonte } from "./saude.ts";
 import { textoDoPdf } from "./pdf.ts";
+import { comecaPorPdf, textoVisivel } from "./texto.ts";
 import {
   atingiuOTecto,
   chaveDePagina,
@@ -134,61 +137,65 @@ interface Preparado {
   readonly candidato: Candidato;
   readonly hash: string;
   readonly doc: DocumentoEntrada;
+  /** O snapshot de onde o texto saiu, para a extracção poder nomeá-lo. */
+  readonly snapshotId: string | null;
+}
+
+/** Os bytes que vão ao modelo: o PDF quando há, senão o texto. */
+export function bytesQueVaoAoModelo(doc: DocumentoEntrada): number {
+  return doc.pdf?.byteLength ?? Buffer.byteLength(doc.texto, "utf8");
 }
 
 /**
- * Quantos documentos cabem no tecto, contados antes de se saber o que custam.
+ * Quantos documentos cabem no tecto, somando o custo estimado de cada um.
  *
  * O tecto do caminho normal é conferido **depois** de cada chamada, contra o que
  * já se gastou — uma medição. Num lote isso é impossível: os pedidos vão todos de
- * uma vez e não há um «entre duas chamadas» onde parar. O corte passa a ser por
- * contagem, e a contagem precisa de um custo esperado por chamada, que é uma
- * estimativa.
+ * uma vez e não há um «entre duas chamadas» onde parar, por isso o corte tem de
+ * ser feito antes, sobre uma estimativa.
  *
- * A diferença é real e não se deve esconder atrás do mesmo nome: com lote, o
- * tecto é respeitado **se a estimativa estiver certa**. O que a corrida gastou de
- * facto fica em `MetricasFonte.custoUsd`, medido, e é contra esse número que a
- * estimativa se corrige da próxima vez.
+ * Isto já foi um `Math.floor(tecto / custoEsperado)` com um custo esperado
+ * escrito à mão: $0,06, a média medida noutra fonte — páginas HTML pequenas, 6 849
+ * tokens de entrada por chamada. Os avisos do PT2030 são PDFs enviados ao modelo
+ * como bytes e gastam 74 694. A conta deu `floor(11,50 / 0,06) = 191 ≥ 124`,
+ * passaram todos, e **um tecto de $11,50 autorizou $29,04**. Uma estimativa baixa
+ * não apertava o tecto: desligava-o, em silêncio.
  *
- * Sem tecto pedido, cabem todos.
+ * Agora cada documento é estimado pelo seu **próprio tamanho** e o corte soma até
+ * ao tecto. A estimativa é pessimista por construção (ver
+ * `TOKENS_ENTRADA_POR_BYTE`), por isso erra para o lado de submeter menos. Sem
+ * preço para o modelo não se submete nada, e sem tecto pedido cabem todos.
+ *
+ * Continua a ser uma estimativa, e a diferença não se esconde atrás do nome: o
+ * que a corrida gastou de facto fica em `MetricasFonte.custoUsd`, e um gasto
+ * acima do tecto levanta `custo_acima_do_tecto`, que é o alarme que faltava.
  */
 export function quantosCabemNoTecto(
-  disponiveis: number,
+  docs: readonly DocumentoEntrada[],
   tectoUsd: number | undefined,
+  /** Força um custo por chamada em vez da estimativa medida, para quem mediu a sua fonte. */
   custoEsperadoUsd: number | undefined,
+  desconto = 1,
 ): number {
-  if (tectoUsd === undefined) return disponiveis;
-  // Sem custo esperado não há como converter dinheiro em documentos. Em dúvida,
-  // não passa: zero, e o alarme do tecto diz quantos ficaram de fora.
-  if (custoEsperadoUsd === undefined || custoEsperadoUsd <= 0) return 0;
-  return Math.max(0, Math.min(disponiveis, Math.floor(tectoUsd / custoEsperadoUsd)));
-}
+  if (tectoUsd === undefined) return docs.length;
 
-/** `%PDF-`, os cinco bytes que a norma obriga a estar no início do ficheiro. */
-function comecaPorPdf(bytes: Uint8Array): boolean {
-  if (bytes.length < 5) return false;
-  return (
-    bytes[0] === 0x25 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x44 &&
-    bytes[3] === 0x46 &&
-    bytes[4] === 0x2d
-  );
-}
-
-function textoVisivel(html: string): string {
-  return (
-    decodificarEntidades(
-      normalizarConteudo(html)
-        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-        .replace(/<[^>]+>/g, " "),
-    )
-      // Entities are decoded before the whitespace collapse, so a `&#160;` that
-      // became a space is folded like any other.
-      .replace(/\s+/g, " ")
-      .trim()
-  );
+  let acumulado = 0;
+  for (let i = 0; i < docs.length; i++) {
+    const custo =
+      custoEsperadoUsd !== undefined && custoEsperadoUsd > 0
+        ? custoEsperadoUsd
+        : custoEstimadoDeDocumento(
+            MODELO,
+            bytesQueVaoAoModelo(docs[i]!),
+            desconto,
+          );
+    // Sem preço fixado para o modelo não há como respeitar um tecto. Em dúvida,
+    // não passa: nenhum documento, e o alarme do tecto diz quantos ficaram fora.
+    if (custo === null) return 0;
+    acumulado += custo;
+    if (acumulado > tectoUsd) return i;
+  }
+  return docs.length;
 }
 
 /**
@@ -660,7 +667,7 @@ export async function executarFonte(
       continue;
     }
 
-    await armazem.guardarSnapshot(
+    const snapshotId = await armazem.guardarSnapshot(
       candidato.urlDetalhe,
       {
         hashConteudo: hash,
@@ -674,6 +681,7 @@ export async function executarFonte(
     preparados.push({
       candidato,
       hash,
+      snapshotId,
       doc: {
         urlFonte: candidato.urlDetalhe,
         entidade: fonte.entidade,
@@ -697,9 +705,10 @@ export async function executarFonte(
   // `custoEsperadoPorChamadaUsd` existe para tornar visível.
   if (extractor.prepararLote !== undefined) {
     const cabem = quantosCabemNoTecto(
-      preparados.length,
+      preparados.map((p) => p.doc),
       op.tectoCustoUsd,
       op.custoEsperadoPorChamadaUsd,
+      DESCONTO_LOTE,
     );
     extraccoesAdiadasPorTecto += preparados.length - cabem;
     preparados = preparados.slice(0, cabem);
@@ -709,7 +718,7 @@ export async function executarFonte(
   }
 
   // --- 7. Model extraction, only on genuinely changed documents --------------
-  for (const { candidato, hash, doc } of preparados) {
+  for (const { candidato, hash, doc, snapshotId } of preparados) {
     const texto = doc.texto;
     // O tecto é conferido aqui, e não antes da descarga: só se sabe que um
     // documento precisa de uma chamada depois de ele ser buscado e comparado. O
@@ -884,6 +893,7 @@ export async function executarFonte(
         tokensCacheEscritos: resultado.tokensCacheEscritos,
         custoUsd: resultado.custoUsd,
         stopReason: resultado.stopReason,
+        snapshotId,
       });
     };
 
@@ -948,6 +958,11 @@ export async function executarFonte(
       tokensCacheLidos,
       chamadasModelo,
       custoUsd,
+      // Vai para as métricas para o alarme poder comparar o gasto com a promessa.
+      // Sem isto, um lote que passa o tecto sai num resumo verde.
+      ...(op.tectoCustoUsd === undefined
+        ? {}
+        : { tectoCustoUsd: op.tectoCustoUsd }),
       extraccoesAdiadasPorTecto,
       documentosQueNaoSaoPdf,
       documentosMudados,
