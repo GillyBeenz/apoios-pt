@@ -1,6 +1,6 @@
 {
   "sourceId": "fundo-ambiental-noticias",
-  "capturadoEm": "2026-09-28T11:08:50.042Z",
+  "capturadoEm": "2026-12-07T15:56:19.346Z",
   "erro": null,
   "entradas": [
     {
@@ -10,7 +10,52 @@
       "contentType": "text/html; charset=utf-8",
       "etag": null,
       "lastModified": null,
-      "capturadoEm": "2026-09-28T11:08:38.097Z"
+      "capturadoEm": "2026-12-07T15:56:00.400Z"
+    },
+    {
+      "url": "https://www.fundoambiental.pt/listagem-noticias/programa-vale-eficiencia--2-fase--beneficiarios--abertura-da-manifestacao-de-interesse-ao-mecanismo-simplificado.aspx",
+      "ficheiro": "programa-vale-eficiencia--2-fase--beneficiarios--12fbc34456.html",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "etag": null,
+      "lastModified": null,
+      "capturadoEm": "2026-12-07T15:56:03.018Z"
+    },
+    {
+      "url": "https://www.fundoambiental.pt/listagem-noticias/programa-vale-eficiencia-2-fase-fornecedores-adesao-ao-mecanismo-simplificado.aspx",
+      "ficheiro": "programa-vale-eficiencia-2-fase-fornecedores-ade-f76ccdd521.html",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "etag": null,
+      "lastModified": null,
+      "capturadoEm": "2026-12-07T15:56:05.541Z"
+    },
+    {
+      "url": "https://www.fundoambiental.pt/listagem-noticias/programa-vale-eficiencia-2-fase-publicacao-de-manuais-tecnicos-do-mecanismo-simplificado.aspx",
+      "ficheiro": "programa-vale-eficiencia-2-fase-publicacao-de-ma-90ed86717f.html",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "etag": null,
+      "lastModified": null,
+      "capturadoEm": "2026-12-07T15:56:08.210Z"
+    },
+    {
+      "url": "https://www.fundoambiental.pt/listagem-noticias/programa-vale-eficiencia-ii-envio-de-notificacoes-relativas-ao-mecanismo-simplificado-beneficiarios-do-vale-eficiencia.aspx",
+      "ficheiro": "programa-vale-eficiencia-ii-envio-de-notificacoe-f89b3fd77f.html",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "etag": null,
+      "lastModified": null,
+      "capturadoEm": "2026-12-07T15:56:10.706Z"
+    },
+    {
+      "url": "https://www.fundoambiental.pt/listagem-noticias/nota-de-apresentacao-power-bi-do-fundo-ambiental.aspx",
+      "ficheiro": "nota-de-apresentacao-power-bi-do-fundo-ambiental-259a805aaf.html",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "etag": null,
+      "lastModified": null,
+      "capturadoEm": "2026-12-07T15:56:13.983Z"
     },
     {
       "url": "https://www.fundoambiental.pt/listagem-noticias/orientacao-tecnica-n-03c08-i01012022-operacoes-integradas-de-gestao-da-paisagem-5-republicacao.aspx",
@@ -19,7 +64,7 @@
       "contentType": "text/html; charset=utf-8",
       "etag": null,
       "lastModified": null,
-      "capturadoEm": "2026-09-28T11:08:40.944Z"
+      "capturadoEm": "2026-12-07T15:56:16.712Z"
     },
     {
       "url": "https://www.fundoambiental.pt/listagem-noticias/agencia-para-o-clima-cumpre-100-das-metas-do-prr-sob-sua-gestao.aspx",
@@ -28,25 +73,7 @@
       "contentType": "text/html; charset=utf-8",
       "etag": null,
       "lastModified": null,
-      "capturadoEm": "2026-09-28T11:08:44.032Z"
-    },
-    {
-      "url": "https://www.fundoambiental.pt/listagem-noticias/aviso-de-abertura-de-concurso-n-032026-apoio-a-conversao-de-matos-em-novas-pastagens-abertura-do-periodo-de-candidaturas.aspx",
-      "ficheiro": "aviso-de-abertura-de-concurso-n-032026-apoio-a-c-50f6da4b01.html",
-      "status": 200,
-      "contentType": "text/html; charset=utf-8",
-      "etag": null,
-      "lastModified": null,
-      "capturadoEm": "2026-09-28T11:08:47.059Z"
-    },
-    {
-      "url": "https://www.fundoambiental.pt/listagem-noticias/candidaturas-a-medida-de-auxilio-a-custos-indiretos-do-cele-2026.aspx",
-      "ficheiro": "candidaturas-a-medida-de-auxilio-a-custos-indire-3163506dbc.html",
-      "status": 200,
-      "contentType": "text/html; charset=utf-8",
-      "etag": null,
-      "lastModified": null,
-      "capturadoEm": "2026-09-28T11:08:50.042Z"
+      "capturadoEm": "2026-12-07T15:56:19.346Z"
     }
   ]
 }
