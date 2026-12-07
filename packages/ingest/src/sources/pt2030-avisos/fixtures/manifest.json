@@ -1,6 +1,6 @@
 {
   "sourceId": "pt2030-avisos",
-  "capturadoEm": "2026-09-28T11:10:56.459Z",
+  "capturadoEm": "2026-12-07T15:56:53.403Z",
   "erro": null,
   "entradas": [
     {
@@ -10,7 +10,25 @@
       "contentType": "text/html; charset=UTF-8",
       "etag": null,
       "lastModified": null,
-      "capturadoEm": "2026-09-28T11:09:35.897Z"
+      "capturadoEm": "2026-12-07T15:56:30.658Z"
+    },
+    {
+      "url": "https://portugal2030.pt/2026/12/04/257205/",
+      "ficheiro": "pagina-3bd9561ad6.html",
+      "status": 200,
+      "contentType": "text/html; charset=UTF-8",
+      "etag": null,
+      "lastModified": null,
+      "capturadoEm": "2026-12-07T15:56:34.473Z"
+    },
+    {
+      "url": "https://portugal2030.pt/2026/11/26/norte-2030-investe-no-restauro-ecologico-do-parque-afonso-i-em-guimaraes/",
+      "ficheiro": "pagina-0e1a0ab31d.html",
+      "status": 200,
+      "contentType": "text/html; charset=UTF-8",
+      "etag": null,
+      "lastModified": null,
+      "capturadoEm": "2026-12-07T15:56:38.260Z"
     },
     {
       "url": "https://portugal2030.pt/2026/08/10/norte-2030-apoia-capacitacao-e-promocao-de-rotas-de-patrimonio-cultural-na-regiao/",
@@ -19,7 +37,7 @@
       "contentType": "text/html; charset=UTF-8",
       "etag": null,
       "lastModified": null,
-      "capturadoEm": "2026-09-28T11:09:54.107Z"
+      "capturadoEm": "2026-12-07T15:56:42.043Z"
     },
     {
       "url": "https://portugal2030.pt/2025/10/30/candidaturas-abertas-a-edicao-2026-das-summer-winter-schools-em-areas-prioritarias-do-portugal-2030/",
@@ -28,7 +46,7 @@
       "contentType": "text/html; charset=UTF-8",
       "etag": null,
       "lastModified": null,
-      "capturadoEm": "2026-09-28T11:10:07.945Z"
+      "capturadoEm": "2026-12-07T15:56:45.800Z"
     },
     {
       "url": "https://portugal2030.pt/2024/09/09/centro-2030-apoia-diversificacao-da-base-produtiva-regional/",
@@ -37,7 +55,7 @@
       "contentType": "text/html; charset=UTF-8",
       "etag": null,
       "lastModified": null,
-      "capturadoEm": "2026-09-28T11:10:24.406Z"
+      "capturadoEm": "2026-12-07T15:56:49.557Z"
     },
     {
       "url": "https://portugal2030.pt/2024/07/26/apoio-para-investigacao-cientifica-e-desenvolvimento-tecnologico-nos-acores/",
@@ -46,25 +64,7 @@
       "contentType": "text/html; charset=UTF-8",
       "etag": null,
       "lastModified": null,
-      "capturadoEm": "2026-09-28T11:10:38.720Z"
-    },
-    {
-      "url": "https://portugal2030.pt/2024/07/24/apoio-para-execucao-da-estrategia-de-desenvolvimento-local-do-litoral-alentejano/",
-      "ficheiro": "pagina-3e13160beb.html",
-      "status": 200,
-      "contentType": "text/html; charset=UTF-8",
-      "etag": null,
-      "lastModified": null,
-      "capturadoEm": "2026-09-28T11:10:48.018Z"
-    },
-    {
-      "url": "https://portugal2030.pt/2024/07/23/apoio-para-acoes-coletivas-de-qualificacao-de-base-local-na-regiao-norte/",
-      "ficheiro": "pagina-2b8df0a212.html",
-      "status": 200,
-      "contentType": "text/html; charset=UTF-8",
-      "etag": null,
-      "lastModified": null,
-      "capturadoEm": "2026-09-28T11:10:56.459Z"
+      "capturadoEm": "2026-12-07T15:56:53.403Z"
     }
   ]
 }
