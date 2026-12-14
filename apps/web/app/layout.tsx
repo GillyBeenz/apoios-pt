@@ -114,6 +114,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/sobre" className="underline underline-offset-4 hover:text-tinta">
                 Sobre
               </Link>
+              {/* In the footer, not the main nav: the header speaks to homeowners,
+                  and a professionals' waiting list there would be noise to them. */}
+              <Link
+                href="/profissionais"
+                className="underline underline-offset-4 hover:text-tinta"
+              >
+                Para profissionais
+              </Link>
               <Link href="/privacidade" className="underline underline-offset-4 hover:text-tinta">
                 Privacidade
               </Link>

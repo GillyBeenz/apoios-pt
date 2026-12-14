@@ -724,7 +724,7 @@
   <!-- ================= 6. Depois da base de dados ================= -->
   <section>
     <p class="sub">O que vive na base de dados</p>
-    <h2>Sete tarefas que correm sozinhas</h2>
+    <h2>Oito tarefas que correm sozinhas</h2>
     <div class="leitura">
       <p>O pipeline escreve e vai-se embora. O que mantém o catálogo verdadeiro entre corridas são tarefas <code>pg_cron</code> dentro do próprio Postgres — incluindo o vigia, que está de propósito fora do sistema que vigia.</p>
     </div>
@@ -774,6 +774,11 @@
             <td class="id">5 em 5 min</td>
             <td>Regista o que foi mesmo entregue.</td>
           </tr>
+          <tr>
+            <td class="id">apagar-interessados-expirados</td>
+            <td class="id">03:40</td>
+            <td>A lista de espera dos profissionais promete, na política de privacidade, não guardar ninguém mais de doze meses sem renovação. Sem isto, a promessa era só texto.</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -781,6 +786,7 @@
     <h3>E do outro lado</h3>
     <div class="leitura">
       <p>A aplicação web (Next.js, na Vercel) lê apenas os apoios publicados, através da chave anónima e das políticas de segurança ao nível da linha. Nada do que escreve no catálogo passa por ali: a ingestão liga-se ao Postgres com um papel restrito, sem qualquer permissão sobre perfis, subscrições ou emails enviados — e corre num repositório público, onde um registo de execução é visível para toda a gente.</p>
+      <p>A web também escreve, em dois sítios e nenhum deles no catálogo: o perfil e as subscrições de quem tem conta, cada um só a sua linha; e a lista de espera do plano para profissionais (<code>/profissionais</code>), que se escreve só por uma função que não devolve nada — a tabela em si está fechada à chave anónima, que vai no browser e chegaria para a descarregar.</p>
     </div>
   </section>
 
@@ -821,8 +827,8 @@
 
   <footer>
     <p>appoios.guru · monorepo apoios-pt · packages/core · packages/extraction · packages/ingest · apps/web<br>
-    supabase eu-west-1 · 17 tabelas · 7 tarefas pg_cron · 7 workflows<br>
-    Página escrita a 14 de setembro de 2026, revista a 4 de outubro.</p>
+    supabase eu-west-1 · 18 tabelas · 8 tarefas pg_cron · 7 workflows<br>
+    Página escrita a 14 de setembro de 2026, revista a 14 de dezembro.</p>
   </footer>
 
 </div>

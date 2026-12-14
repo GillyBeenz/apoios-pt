@@ -48,7 +48,7 @@ describe("documentação do fluxo", () => {
       .filter((id) => id.includes("-") && !id.startsWith("varrimento"));
 
     for (const id of nomeados) {
-      if (/^(assinalar|vigia|emparelhar|enviar|confirmar)/.test(id)) continue;
+      if (/^(assinalar|vigia|emparelhar|enviar|confirmar|apagar)/.test(id)) continue;
       expect(ids.has(id), `${id} está documentado mas não está no registo`).toBe(
         true,
       );

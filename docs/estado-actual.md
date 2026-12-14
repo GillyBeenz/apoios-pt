@@ -196,3 +196,19 @@ defensável.
 republicações, **já vem do endpoint** em `calendario.dataFimAtual` e não depende
 do PDF. Estes 127 avisos estão no catálogo hoje, com prazo certo; o que lhes
 falta são as medidas, e por isso não alertam.
+
+---
+
+## 7. A página `/profissionais` está pronta e a base ainda não sabe dela
+
+*Acrescentado a 14/12/2026.*
+
+A migração `0019_interessados_profissionais.sql` está no repositório e **não foi
+aplicada** em produção. Até ser, o formulário mostra «Não foi possível guardar a
+inscrição» a toda a gente — a página não se parte, mas não recolhe nada, e é para
+isso que existe. Não divulgar a página antes disto.
+
+A contagem de 60 dias do critério de decisão (`docs/plano-profissionais.md`,
+secção 5) começa no dia em que a página for divulgada, não no dia do merge.
+Apaga este ponto quando a migração estiver aplicada e esse dia estiver escrito no
+plano.
