@@ -89,11 +89,11 @@ describe("validarInteresse", () => {
   });
 });
 
-describe("as listas do site e as da migração 0019", () => {
+describe("as listas do site e as da migração 0021", () => {
   const sql = readFileSync(
     fileURLToPath(
       new URL(
-        "../../../../supabase/migrations/0019_interessados_profissionais.sql",
+        "../../../../supabase/migrations/0021_interessados_profissionais.sql",
         import.meta.url,
       ),
     ),
@@ -109,7 +109,7 @@ describe("as listas do site e as da migração 0019", () => {
     const m = new RegExp(
       `\\n\\s*${coluna}\\s[^\\n]*\\n\\s*check \\(${coluna} (?:in \\(|<@ array\\[)([^\\])]*)`,
     ).exec(sql);
-    if (m === null) throw new Error(`check de ${coluna} não encontrado na 0019`);
+    if (m === null) throw new Error(`check de ${coluna} não encontrado na 0021`);
     return [...m[1]!.matchAll(/'([^']+)'/g)].map((x) => x[1]!).sort();
   }
 

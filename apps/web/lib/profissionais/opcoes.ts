@@ -2,7 +2,7 @@
  * The closed option lists for the professionals' waiting list, and the validation
  * the server action runs before calling `registar_interesse_profissional`.
  *
- * Every list here is mirrored by a `check` in migration 0019. The database is the
+ * Every list here is mirrored by a `check` in migration 0021. The database is the
  * one that refuses, because the anon key reaches the function without passing
  * through this site; this copy exists so a typo comes back as a sentence instead
  * of a 500. `opcoes.test.ts` reads the migration and fails if the two drift — and

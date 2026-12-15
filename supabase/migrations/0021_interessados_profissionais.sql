@@ -52,6 +52,13 @@ create table interessados_profissionais (
 
 alter table interessados_profissionais enable row level security;
 
+-- Explícito, e não só pela ausência de políticas: verificado em produção a
+-- 15/12/2026, a Supabase ainda concedia SELECT, INSERT e o resto a `anon` e
+-- `authenticated` nesta tabela ao criá-la. O RLS sem políticas já as anulava,
+-- mas basta alguém acrescentar uma política para outra coisa e a tabela fica
+-- aberta. Assim são precisos dois enganos, não um.
+revoke all on table interessados_profissionais from anon, authenticated;
+
 -- Sem políticas e sem concessões à tabela: negada a `anon` e a `authenticated`,
 -- como as tabelas operacionais. Escreve-se só pela função abaixo e lê-se só a
 -- partir do painel da Supabase. Se o site pudesse ler esta tabela, a chave
