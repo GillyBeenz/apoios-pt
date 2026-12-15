@@ -196,3 +196,15 @@ defensável.
 republicações, **já vem do endpoint** em `calendario.dataFimAtual` e não depende
 do PDF. Estes 127 avisos estão no catálogo hoje, com prazo certo; o que lhes
 falta são as medidas, e por isso não alertam.
+
+---
+
+## 7. A contagem dos 60 dias de `/profissionais` ainda não começou
+
+*Acrescentado a 14/12/2026; a migração 0021 foi aplicada em produção a 15/12.*
+
+A base está pronta para receber inscrições; a página entra no ar quando o PR
+#104 for integrado e publicado. O critério de decisão
+(`docs/plano-profissionais.md`, secção 5) mede 60 dias **a partir do dia em que
+a página for divulgada**, não do merge — e esse dia ainda não existe. Apaga este
+ponto quando ele estiver escrito no plano.

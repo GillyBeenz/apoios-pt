@@ -14,7 +14,7 @@
  * this whenever /privacidade changes materially; `profiles.consentimento_versao`
  * then records which wording each person actually agreed to.
  */
-export const VERSAO_CONSENTIMENTO = "2026-09-09";
+export const VERSAO_CONSENTIMENTO = "2026-12-14";
 
 export const FREQUENCIAS = ["imediata", "diaria", "semanal"] as const;
 export type Frequencia = (typeof FREQUENCIAS)[number];

@@ -29,12 +29,26 @@ export default function Privacidade() {
         Endereço de email, e opcionalmente nome, concelho, tipo de beneficiário, as
         medidas que subscreveu e o histórico de alertas enviados. Nada mais.
       </p>
+      <p>
+        Se se inscreveu na lista de interessados para profissionais, guardamos à
+        parte — sem conta e sem ligação aos alertas — o email, a actividade, os
+        distritos onde trabalha, as opções que escolheu sobre o que lhe seria útil
+        e quanto pagaria, o número aproximado de clientes, se aceita uma conversa e
+        o comentário que escreveu.
+      </p>
 
       <h2 className="text-lg font-medium pt-2">Com que fundamento</h2>
       <p>
         Execução do serviço que subscreveu (art. 6.º, n.º 1, al. b) do RGPD), com
         consentimento expresso recolhido no registo. Guardamos a data e a versão do
         texto que aceitou.
+      </p>
+      <p>
+        A lista de interessados para profissionais assenta só no seu consentimento
+        (art. 6.º, n.º 1, al. a) do RGPD), que pode retirar a qualquer momento por
+        email. Serve apenas para decidirmos se construímos esse plano e para o
+        contactarmos sobre ele. Uma inscrição é apagada automaticamente ao fim de
+        12 meses sem ser actualizada.
       </p>
 
       <h2 className="text-lg font-medium pt-2">Quem tem acesso</h2>
