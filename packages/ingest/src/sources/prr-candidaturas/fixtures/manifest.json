@@ -1,6 +1,6 @@
 {
   "sourceId": "prr-candidaturas",
-  "capturadoEm": "2026-09-28T11:08:57.391Z",
+  "capturadoEm": "2026-12-14T21:24:43.016Z",
   "erro": null,
   "entradas": [
     {
@@ -8,9 +8,9 @@
       "ficheiro": "pagina-3ee105669d.html",
       "status": 200,
       "contentType": "text/html; charset=UTF-8",
-      "etag": "\"c502-65c88747018de\"",
-      "lastModified": "Mon, 28 Sep 2026 10:23:19 GMT",
-      "capturadoEm": "2026-09-28T11:08:53.952Z"
+      "etag": "\"dd09-6629e29c8d0c2\"",
+      "lastModified": "Mon, 14 Dec 2026 20:48:25 GMT",
+      "capturadoEm": "2026-12-14T21:24:38.636Z"
     },
     {
       "url": "https://recuperarportugal.gov.pt/wp-content/uploads/ap/plano-de-avisos.pdf",
@@ -19,7 +19,7 @@
       "contentType": "application/pdf",
       "etag": "\"71c39-65254904364fb-gzip\"",
       "lastModified": "Thu, 21 May 2026 14:16:51 GMT",
-      "capturadoEm": "2026-09-28T11:08:57.391Z"
+      "capturadoEm": "2026-12-14T21:24:43.015Z"
     }
   ]
 }
